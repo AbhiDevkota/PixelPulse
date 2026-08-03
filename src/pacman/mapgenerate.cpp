@@ -8,17 +8,15 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------
-// Maze generation, ported verbatim (behaviourally) from ref.cpp's namespace
-// helpers + MapGenerator class. Kept private to this translation unit; the
-// public MapGenerator (declared in the header) is a thin wrapper over it.
+// Maze generation wala: ref.cpp bata ported. Seed halyo bhane same maze dinxa.
+// MazeGen = 20+ phase ko rulebook, MapGenerator = public wrapper.
 // ---------------------------------------------------------------------------
 namespace {
 
 	constexpr int kCols = 19;
 	constexpr int kRows = 21;
 
-	// XorShift32 — deterministic PRNG. All maze randomness flows through this,
-	// seeded once per round, so the same seed always reproduces the same maze.
+	// XorShift32 — deterministic PRNG wala: same seed = same maze
 	struct XorShift32 {
 		uint32_t state;
 		explicit XorShift32(uint32_t seed) : state(seed != 0 ? seed : 0x9E3779B9u) {}
@@ -37,9 +35,7 @@ namespace {
 		uint32_t below(uint32_t n) { return n == 0 ? 0 : next() % n; }
 	};
 
-	// MapGenerator — implements the 20-phase maze generation rulebook on a
-	// 21 row x 19 col grid (rows/cols 0-indexed; row0/row20 and col0/col18 are
-	// the outer border).
+	// MapGenerator — 21x19 grid ma 20+ phase ko maze generation rulebook
 	class MazeGen {
 	public:
 		static std::vector<std::string> generate(uint32_t seed) {
@@ -64,7 +60,7 @@ namespace {
 			phase13_pacmanStart(g);
 			phase14_removeDeadEnds(g, rng);          // Phase 14
 			phase15_breakRooms(g, rng);               // Phase 15
-			phase14_removeDeadEnds(g, rng);           // Phase 16 (re-run of 14)
+			phase14_removeDeadEnds(g, rng);           // Phase 16 (14 ko re-run)
 			phase17_connectivityRepair(g);            // Phase 17
 			phase15_breakRooms(g, rng);               // Phase 17.5 cleanup
 			phase14_removeDeadEnds(g, rng);
@@ -76,9 +72,9 @@ namespace {
 			phase14_removeDeadEnds(g, rng);            // can only open tiles, never break anything,
 			// but could in principle expose a new 3x3 room
 
-			phase21_addLoopConnections(g, rng);        // Phase 21 — extra loops for route variety
-			phase19_finalReinforce(g);                 // re-assert protected structures before locking width
-			phase22_enforceSingleWidth(g, rng);        // Phase 22 — collapse every 2x2 to single-tile width
+			phase21_addLoopConnections(g, rng);        // Phase 21 — extra loops
+			phase19_finalReinforce(g);                 // protected structures re-assert
+			phase22_enforceSingleWidth(g, rng);        // Phase 22 — 2x2 lai single width
 
 			return toRenderChars(g);
 		}
@@ -86,7 +82,7 @@ namespace {
 	private:
 		static constexpr int kPacX = 9, kPacY = 16;
 
-		// ---- small helpers ------------------------------------------------------
+		// ---- small helpers wala ----
 		static bool inBounds(int x, int y) { return x >= 0 && x < kCols && y >= 0 && y < kRows; }
 		static bool isGhostZone(int x, int y) { return x >= 6 && x <= 12 && y >= 8 && y <= 11; }
 
@@ -98,28 +94,28 @@ namespace {
 			if (inBounds(x, y)) g[y][x] = c;
 		}
 		static bool isOpenTile(char c) { return c == '.' || c == ' ' || c == 'P'; }
-		static bool isPassable(char c) { return c != 'W'; }  // for Phase 17 flood-fill / BFS
+		static bool isPassable(char c) { return c != 'W'; }  // Phase 17 BFS ko lagi
 
 		static void carveIfWall(std::vector<std::string>& g, int x, int y) {
 			if (isGhostZone(x, y)) return;
 			if (get(g, x, y) == 'W') set(g, x, y, '.');
 		}
 
-		// ---- Phase 2 — carve horizontal corridors --------------------------------
+		// ---- Phase 2 — horizontal corridor wala ----
 		static void phase2_horizontalCorridors(std::vector<std::string>& g, const std::array<int, 7>& hRows) {
 			for (int y : hRows)
 				for (int x = 1; x <= 9; ++x)
 					carveIfWall(g, x, y);
 		}
 
-		// ---- Phase 3 — carve vertical corridors -----------------------------------
+		// ---- Phase 3 — vertical corridor wala -----------------------------------
 		static void phase3_verticalCorridors(std::vector<std::string>& g, const std::array<int, 3>& vCols) {
 			for (int x : vCols)
 				for (int y = 1; y <= 17; ++y)
 					carveIfWall(g, x, y);
 		}
 
-		// ---- Phase 4 — open the center column --------------------------------------
+		// ---- Phase 4 — center column wala ---------------------------------------
 		static void phase4_centerColumn(std::vector<std::string>& g, XorShift32& rng, const std::array<int, 7>& hRows) {
 			for (int y : hRows) carveIfWall(g, 9, y);
 			for (int y = 1; y <= 19; ++y) {
@@ -129,7 +125,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 5 — break up intersections with wall blocks ---------------------
+		// ---- Phase 5 — intersection break wala -----------------------------------
 		static void phase5_breakIntersections(std::vector<std::string>& g, XorShift32& rng,
 			const std::array<int, 7>& hRows, const std::array<int, 3>& vCols) {
 			const std::array<int, 4> cols = { vCols[0], vCols[1], vCols[2], 9 };
@@ -144,7 +140,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 6 — add wall blocks within horizontal corridors -----------------
+		// ---- Phase 6 — horizontal run break wala ---------------------------------
 		static void phase6_breakHorizontalRuns(std::vector<std::string>& g, XorShift32& rng,
 			const std::array<int, 7>& hRows, const std::array<int, 3>& vCols) {
 			const std::array<int, 4> cols = { vCols[0], vCols[1], vCols[2], 9 };
@@ -158,7 +154,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 7 — vertical side paths between horizontal corridors ------------
+		// ---- Phase 7 — vertical side path wala -----------------------------------
 		static void phase7_verticalSidePaths(std::vector<std::string>& g, XorShift32& rng,
 			const std::array<int, 7>& hRows, const std::array<int, 3>& vCols) {
 			for (int y = 1; y <= 19; ++y) {
@@ -177,14 +173,14 @@ namespace {
 			}
 		}
 
-		// ---- Phase 8 — mirror left half to right half -------------------------------
+		// ---- Phase 8 — mirror wala (left -> right) --------------------------------
 		static void phase8_mirror(std::vector<std::string>& g) {
 			for (int y = 1; y <= 19; ++y)
 				for (int x = 1; x <= 8; ++x)
 					if (g[y][x] == '.') set(g, 18 - x, y, '.');
 		}
 
-		// ---- Phase 9 — ensure center column has horizontal connections -------------
+		// ---- Phase 9 — center connection wala -------------------------------------
 		static void phase9_centerConnections(std::vector<std::string>& g) {
 			for (int y = 1; y <= 19; ++y) {
 				if (get(g, 9, y) != '.') continue;
@@ -193,7 +189,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 10 — stamp down the ghost house -----------------------------------
+		// ---- Phase 10 — ghost house wala -------------------------------------------
 		static void phase10_ghostHouse(std::vector<std::string>& g) {
 			for (int x = 7; x <= 11; ++x)
 				for (int y = 9; y <= 10; ++y)
@@ -203,7 +199,7 @@ namespace {
 			set(g, 9, 8, 'D');  // door
 		}
 
-		// ---- Phase 11 — ghost house access corridor -----------------------------------
+		// ---- Phase 11 — ghost house access corridor wala ---------------------------
 		static void phase11_ghostHouseAccess(std::vector<std::string>& g) {
 			set(g, 9, 7, '.');
 			for (int x = 1; x <= 9; ++x)  if (get(g, x, 7) == 'W') set(g, x, 7, '.');
@@ -211,14 +207,14 @@ namespace {
 			for (int y = 1; y <= 7; ++y)  if (get(g, 9, y) == 'W') set(g, 9, y, '.');
 		}
 
-		// ---- Phase 12 — tunnel -----------------------------------------------------
+		// ---- Phase 12 — tunnel wala ------------------------------------------------
 		static void phase12_tunnel(std::vector<std::string>& g) {
 			for (int x = 0; x < kCols; ++x) set(g, x, 12, ' ');
 			set(g, 0, 12, ' ');
 			set(g, kCols - 1, 12, ' ');
 		}
 
-		// ---- Phase 13 — pacman start area -------------------------------------------
+		// ---- Phase 13 — pacman start area wala --------------------------------------
 		static void phase13_pacmanStart(std::vector<std::string>& g) {
 			for (int x = 7; x <= 11; ++x)
 				for (int y = 15; y <= 17; ++y)
@@ -229,7 +225,7 @@ namespace {
 			for (int x = 9; x <= 17; ++x) if (get(g, x, 16) == 'W') set(g, x, 16, '.');
 		}
 
-		// ---- Phase 14 / 16 — remove dead ends -----------------------------------------
+		// ---- Phase 14 / 16 — dead end remove wala -------------------------------------
 		static void phase14_removeDeadEnds(std::vector<std::string>& g, XorShift32& rng) {
 			static const int dx[4] = { 0, 0, -1, 1 };
 			static const int dy[4] = { -1, 1, 0, 0 };
@@ -259,7 +255,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 15 / 17.5 — break up large 3x3 rooms --------------------------------
+		// ---- Phase 15 / 17.5 — 3x3 room break wala -------------------------------------
 		static bool wouldCreateDeadEnd(const std::vector<std::string>& g, int x, int y) {
 			static const int dx[4] = { 0, 0, -1, 1 };
 			static const int dy[4] = { -1, 1, 0, 0 };
@@ -279,8 +275,8 @@ namespace {
 
 		static bool isProtectedFromWalling(int x, int y) {
 			return x == 1 || x == 17 || y == 1 || y == 19 || isGhostZone(x, y) ||
-				(x == kPacX && y == kPacY) ||   // pac-man spawn tile — must stay open
-				(x == 9 && y == 7);             // ghost-house access corridor — sole exit
+				(x == kPacX && y == kPacY) ||   // pacman spawn tile — open nai rahna parxa
+				(x == 9 && y == 7);             // ghost-house access tile — sole exit
 		}
 
 		static void phase15_breakRooms(std::vector<std::string>& g, XorShift32& rng) {
@@ -328,12 +324,12 @@ namespace {
 							break;
 						}
 					}
-					if (!placed) set(g, cx, cy, 'W');  // no safe position — forced fallback
+					if (!placed) set(g, cx, cy, 'W');  // safe position chaina — fallback
 				}
 			}
 		}
 
-		// ---- Phase 17 — connectivity fix (BFS repair) -----------------------------------
+		// ---- Phase 17 — BFS connectivity repair wala -----------------------------------
 		static void phase17_connectivityRepair(std::vector<std::string>& g) {
 			static const int dx[4] = { 0, 0, -1, 1 };
 			static const int dy[4] = { -1, 1, 0, 0 };
@@ -361,9 +357,9 @@ namespace {
 						if (isPassable(g[y][x]) && !reached[y][x]) { tx = x; ty = y; break; }
 				if (tx < 0) break;  // everything reachable — done
 
-				// BFS from the isolated tile through everything (including WALL) to
-				// find the shortest bridge back to the reachable region.
-				std::vector<std::vector<bool>> visited(kRows, std::vector<bool>(kCols, false));
+			// BFS from isolated tile through WALL samet — reachable region ko
+			// najik ko bridge khojne (shortest path wala).
+			std::vector<std::vector<bool>> visited(kRows, std::vector<bool>(kCols, false));
 				std::vector<std::vector<std::pair<int, int>>> parent(
 					kRows, std::vector<std::pair<int, int>>(kCols, { -1, -1 }));
 				std::vector<std::pair<int, int>> bq;
@@ -382,7 +378,7 @@ namespace {
 						bq.emplace_back(nx, ny);
 					}
 				}
-				if (foundAt.first < 0) break;  // safety: shouldn't happen on a bounded grid
+				if (foundAt.first < 0) break;  // safety: bounded grid ma huna chaina
 
 				int cx = foundAt.first, cy = foundAt.second;
 				while (!(cx == tx && cy == ty)) {
@@ -393,7 +389,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 18 — place power pellets ------------------------------------------
+		// ---- Phase 18 — power pellet wala ------------------------------------------
 		static void phase18_powerPellets(std::vector<std::string>& g, XorShift32& rng) {
 			const std::array<std::pair<int, int>, 4> corners = { {{1, 1}, {17, 1}, {1, 19}, {17, 19}} };
 			auto absInt = [](int v) { return v < 0 ? -v : v; };
@@ -418,7 +414,7 @@ namespace {
 			}
 		}
 
-		// ---- Phase 19 — final re-enforce ------------------------------------------------
+		// ---- Phase 19 — final reinforce wala -------------------------------------------
 		static void phase19_finalReinforce(std::vector<std::string>& g) {
 			phase10_ghostHouse(g);
 			set(g, 9, 7, '.');
@@ -429,7 +425,7 @@ namespace {
 			set(g, kCols - 1, 12, ' ');
 		}
 
-		// ---- Phase 20 — convert stray EMPTY to DOT ---------------------------------------
+		// ---- Phase 20 — stray empty -> dot wala ----------------------------------------
 		static void phase20_strayEmptyToDot(std::vector<std::string>& g) {
 			for (int y = 0; y < kRows; ++y) {
 				for (int x = 0; x < kCols; ++x) {
@@ -441,7 +437,7 @@ namespace {
 			}
 		}
 
-		// ---- Visual cleanup — remove tiny floating wall fragments -----------------------
+		// ---- visual cleanup — tiny floating wall fragment wala -------------------------
 		static void removeFloatingWallFragments(std::vector<std::string>& g, int minComponentSize) {
 			static const int dx[4] = { 0, 0, -1, 1 };
 			static const int dy[4] = { -1, 1, 0, 0 };
@@ -473,27 +469,27 @@ namespace {
 			}
 		}
 
-		// ---- Phase 21 — add single-width loop connections (more route variety) ---------
-		static constexpr int kLoopOpenPercent = 40;  // tune: higher = more loops / more open
+		// ---- Phase 21 — loop connection wala (route variety) ---------------------------
+		static constexpr int kLoopOpenPercent = 40;  // tune: high = dherai loops
 		static void phase21_addLoopConnections(std::vector<std::string>& g, XorShift32& rng) {
 			for (int y = 1; y < kRows - 1; ++y) {
 				if (y == 12) continue;                       // tunnel row — leave alone
 				for (int x = 1; x < kCols - 1; ++x) {
 					if (g[y][x] != 'W') continue;
-					if (isGhostZone(x, y)) continue;         // sacred zone (covers ghost walls too)
+					if (isGhostZone(x, y)) continue;         // sacred zone (ghost walls samet)
 					bool up = isOpenTile(get(g, x, y - 1));
 					bool down = isOpenTile(get(g, x, y + 1));
 					bool left = isOpenTile(get(g, x - 1, y));
 					bool right = isOpenTile(get(g, x + 1, y));
-					bool horizLink = left && right && !up && !down;  // joins two vertical corridors
-					bool vertLink = up && down && !left && !right;   // joins two horizontal corridors
+					bool horizLink = left && right && !up && !down;  // two vertical corridor join
+					bool vertLink = up && down && !left && !right;   // two horizontal corridor join
 					if ((horizLink || vertLink) && rng.chance(kLoopOpenPercent))
 						set(g, x, y, '.');
 				}
 			}
 		}
 
-		// ---- Phase 22 — enforce single-tile-wide corridors -----------------------------
+		// ---- Phase 22 — single-width corridor enforce wala -----------------------------
 		static int reachableOpenCount(const std::vector<std::string>& g, int sx, int sy) {
 			static const int dx[4] = { 0, 0, -1, 1 };
 			static const int dy[4] = { -1, 1, 0, 0 };
@@ -533,7 +529,7 @@ namespace {
 				int baseReach = reachableOpenCount(g, kPacX, kPacY);
 				for (int y = 0; y < kRows - 1; ++y) {
 					for (int x = 0; x < kCols - 1; ++x) {
-						// detect a 2x2 window with top-left at (x, y) that is fully open
+						// 2x2 window top-left (x, y) fully open? detect garxa
 						if (!(isOpenTile(get(g, x, y)) && isOpenTile(get(g, x + 1, y)) &&
 							isOpenTile(get(g, x, y + 1)) && isOpenTile(get(g, x + 1, y + 1))))
 							continue;
@@ -545,13 +541,13 @@ namespace {
 							int cx = corners[c].first, cy = corners[c].second;
 							if (isProtectedFromEnforcement(g, cx, cy)) continue;
 							if (wouldCreateDeadEnd(g, cx, cy)) continue;
-							// connectivity guard: walling must drop exactly the walled tile
+							// connectivity guard: walling le exactly walled tile matra hataunu parxa
 							char save = g[cy][cx];
 							g[cy][cx] = 'W';
 							int after = reachableOpenCount(g, kPacX, kPacY);
 							g[cy][cx] = save;
-							if (after != baseReach - 1) continue;   // would isolate something
-							// prefer corners that merge into existing walls (no floating speck)
+							if (after != baseReach - 1) continue;   // kei isolate vayo bhane skip
+							// existing walls sanga merge hune corner prefer (floating speck naawos)
 							int wallNbrs = (get(g, cx - 1, cy) == 'W') + (get(g, cx + 1, cy) == 'W')
 								+ (get(g, cx, cy - 1) == 'W') + (get(g, cx, cy + 1) == 'W');
 							if (wallNbrs > bestScore) { bestScore = wallNbrs; bestIdx = c; }
@@ -596,9 +592,8 @@ namespace {
 			return '$';
 		}
 
-		// Classifies an interior generated wall tile into one of the six
-		// double-line "box" wall glyphs based on which orthogonal neighbors are
-		// also walls — an autotile pass.
+		// Classifies interior wall tile into one of six double-line "box" wall
+		// glyphs based on wall neighbors — autotile wala.
 		static char autotileWall(const std::vector<std::string>& g, int x, int y) {
 			auto wallAt = [&](int xx, int yy) {
 				if (!inBounds(xx, yy)) return true;
@@ -615,10 +610,11 @@ namespace {
 			int hCount = (left ? 1 : 0) + (right ? 1 : 0);
 			if (vCount > hCount) return '$';
 			if (hCount > vCount) return '@';
-			if (vCount > 0) return '$';  // tie (e.g. a 4-way crossing) — pick an axis
-			return '@';                   // fully isolated — shouldn't occur post-cleanup
+			if (vCount > 0) return '$';  // tie (4-way crossing) — pick axis
+			return '@';                   // fully isolated — post-cleanup ma huna chaina
 		}
 
+		// render chars wala: 'H'->space, 'D'->door, '.', 'P', 'W' -> wall glyphs
 		static std::vector<std::string> toRenderChars(const std::vector<std::string>& g) {
 			std::vector<std::string> out(kRows, std::string(kCols, ' '));
 			for (int y = 0; y < kRows; ++y) {
@@ -640,9 +636,9 @@ namespace {
 					}
 					out[y][x] = rc;
 				}
-			}
-			// Spawn markers, placed last so they overwrite the underlying tile.
-			out[kPacY][kPacX] = 'o';
+				}
+				// Spawn markers, last ma rakhinxa — tile overwrite garxa
+				out[kPacY][kPacX] = 'o';
 			out[9][8] = 'b';
 			out[9][9] = 'i';
 			out[9][10] = 'p';
@@ -653,6 +649,7 @@ namespace {
 
 }  // namespace
 
+// seed wala: public wrapper — seed bata maze grid banauxa
 void MapGenerator::generate(uint32_t seed) {
 	if (seed == 0) {
 		std::random_device rd;

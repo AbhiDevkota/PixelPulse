@@ -22,7 +22,7 @@ int dirIndex(Direction d) {
 	case Direction::DOWN:  return 1;
 	case Direction::LEFT:  return 2;
 	case Direction::RIGHT: return 3;
-	default:               return 3;   // default facing right
+	default:               return 3;   // default: right facing
 	}
 }
 
@@ -37,6 +37,7 @@ void Ghost::init(int index, const std::string& name) {
 
 bool Ghost::loadTextures() {
 	bool ok = true;
+	// normal, frightened, dead textures — sabai direction + frame load garxa
 	auto load = [&](sf::Texture& tex, const std::string& path) {
 		if (!tex.loadFromFile(path)) {
 			std::cerr << "Warning: failed to load texture: " << path << "\n";
@@ -75,7 +76,7 @@ void Ghost::setFrightened(float seconds) {
 
 void Ghost::eat() {
 	frightened_ = 0.f;
-	dead_ = true;         // switch to eyes-only mode
+	dead_ = true;         // eyes-only mode wala
 	dir_ = Direction::UP;
 }
 
@@ -88,13 +89,13 @@ void Ghost::step(float dist) {
 	sf::Vector2i d = dirDelta(dir_);
 	pos_.x += d.x * dist;
 	pos_.y += d.y * dist;
-	if (pos_.x < -1.f)            pos_.x = Map::COLS;   // tunnel wrap
+	if (pos_.x < -1.f)            pos_.x = Map::COLS;   // tunnel wrap wala
 	else if (pos_.x > Map::COLS)  pos_.x = -1.f;
 }
 
 void Ghost::update(float dt, float baseDist, sf::Vector2f pacPos, const Map& map,
                    const std::array<sf::Vector2f, 4>& allGhostPos, std::mt19937& rng) {
-	// Waiting inside ghost house after revival.
+	// ghost house wala: khayepachi wait garxa, timer sakie paxi bahira
 	if (reviving_) {
 		reviveTimer_ -= dt;
 		if (reviveTimer_ <= 0.f) {
@@ -104,7 +105,7 @@ void Ghost::update(float dt, float baseDist, sf::Vector2f pacPos, const Map& map
 		return;
 	}
 
-	// Animate (toggle 0/1 while moving).
+	// animation wala: frame toggle
 	if (dir_ != Direction::NONE) {
 		animTimer_ += dt;
 		if (animTimer_ >= 0.15f) {
@@ -114,10 +115,11 @@ void Ghost::update(float dt, float baseDist, sf::Vector2f pacPos, const Map& map
 	}
 
 	if (frightened_ > 0.f) frightened_ -= dt;
-	float speed = dead_ ? 1.2f : (frightened_ > 0.f ? 0.6f : 0.85f);
+	float speed = dead_ ? 1.2f : (frightened_ > 0.f ? 0.6f : 0.85f);  // dead fast, frightened slow
 	moveGhost(baseDist * speed, pacPos, map, allGhostPos, rng);
 }
 
+// BFS wala: ghost le shortest path find garera target direction dinxa
 Direction Ghost::bfsToTarget(const Map& map, sf::Vector2f from, sf::Vector2f to) const {
 	int sx = int(std::round(from.x));
 	int sy = int(std::round(from.y));
@@ -155,7 +157,7 @@ Direction Ghost::bfsToTarget(const Map& map, sf::Vector2f from, sf::Vector2f to)
 
 	if (!found) return dir_;
 
-	// Walk back from target to find the first step.
+	// path wala: target bata pachi farkera first step nikalne
 	int cx = tx, cy = ty;
 	int px = parent[cy][cx].x, py = parent[cy][cx].y;
 	while (!(px == sx && py == sy)) {
@@ -170,6 +172,7 @@ Direction Ghost::bfsToTarget(const Map& map, sf::Vector2f from, sf::Vector2f to)
 	return dir_;
 }
 
+// ghost movement wala: tile center ma aayera direction choose garxa
 void Ghost::moveGhost(float dist, sf::Vector2f pac, const Map& map,
                       const std::array<sf::Vector2f, 4>& allGhostPos, std::mt19937& rng) {
 	const bool atCenter = centered(pos_);
@@ -177,7 +180,7 @@ void Ghost::moveGhost(float dist, sf::Vector2f pac, const Map& map,
 		pos_ = { std::round(pos_.x), std::round(pos_.y) };
 		int c = int(pos_.x), r = int(pos_.y);
 
-		// If dead ghost has reached the ghost house door, enter revival.
+		// dead ghost wala: home samma pugyo bhane revive garxa
 		if (dead_) {
 			float dx = pos_.x - home_.x, dy = pos_.y - home_.y;
 			if (dx * dx + dy * dy < 1.5f) {
@@ -190,7 +193,7 @@ void Ghost::moveGhost(float dist, sf::Vector2f pac, const Map& map,
 			}
 		}
 
-		// Helper: check if a tile is occupied by another ghost.
+		// arko ghost le tile occupy gareko chaina check garxa
 		auto tileOccupied = [&](int tileX, int tileY) {
 			for (int gi = 0; gi < 4; ++gi) {
 				if (gi == index_) continue;
@@ -221,12 +224,14 @@ void Ghost::moveGhost(float dist, sf::Vector2f pac, const Map& map,
 		else {
 			Direction best = opts[0];
 			if (dead_) {
+				// dead wala: BFS path follow garera ghar return garxa
 				Direction bfsDir = bfsToTarget(map, pos_, home_);
 				for (Direction d : opts) {
 					if (d == bfsDir) { best = d; break; }
 				}
 			}
 			else {
+				// chase/flee wala: pacman najik (yaa tadha) direction choose
 				bool flee = frightened_ > 0.f;
 				float bestScore = flee ? -1e9f : 1e9f;
 				for (Direction d : opts) {
@@ -235,7 +240,7 @@ void Ghost::moveGhost(float dist, sf::Vector2f pac, const Map& map,
 					float dsq = (nx - pac.x) * (nx - pac.x) + (ny - pac.y) * (ny - pac.y);
 					if (flee ? dsq > bestScore : dsq < bestScore) { bestScore = dsq; best = d; }
 				}
-				if ((rng() % 100) < 15) best = opts[rng() % opts.size()];
+				if ((rng() % 100) < 15) best = opts[rng() % opts.size()];  // random 15% wala
 			}
 			dir_ = best;
 		}

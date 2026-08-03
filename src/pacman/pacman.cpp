@@ -8,10 +8,10 @@
 #include <sstream>
 
 namespace {
-	constexpr float kSpeed = 5.0f;      // tiles per second
-	constexpr float kAnimRate = 0.15f;  // seconds between animation frames
+	constexpr float kSpeed = 5.0f;      // tiles per second wala
+	constexpr float kAnimRate = 0.15f;  // animation frame interval
 
-	// Ghost sprite folders, in ghost index order (matches Map's b/i/p/c scan).
+	// Ghost sprite folders, ghost order wala (blinky, inky, pinky, clyde)
 	const std::array<std::string, 4> kGhostNames = { "blinky", "inky", "pinky", "clyde" };
 
 	bool centered(const sf::Vector2f& p) {
@@ -33,10 +33,8 @@ Pacman::Pacman(sf::RenderWindow& window, corezone::FileManager& fileManager)
 
 bool Pacman::initialize() {
 	setupView();
-	// Cap the frame rate. Without this the loop free-runs at thousands of FPS, so
-	// each frame's movement step is far smaller than the tile-centre tolerance and
-	// entities snap back to their tile every frame (see movePac / Ghost::moveGhost).
-	// It also keeps the OS event queue responsive instead of CPU-starved.
+	// framerate cap wala: nahaleko bhaye FPS runaway huncha ra tile-center
+	// movement snap garna garho huncha; event queue pani responsive rahanxa.
 	window_.setFramerateLimit(60);
 	map_.loadTextures();
 	loadTextures();
@@ -56,9 +54,7 @@ bool Pacman::initialize() {
 	return true;
 }
 
-// The game draws into a fixed logical resolution (COLS*TILE wide, plus the HUD
-// strip). In fullscreen we scale that so it fills ~60% of the screen, centred,
-// with black bars around it (aspect ratio preserved).
+// view wala: logical area (COLS*TILE + HUD) lai screen ko ~60% ma letterbox garxa
 void Pacman::setupView() {
 	const sf::Vector2f logical{ Map::COLS * Map::TILE, Map::ROWS * Map::TILE + Map::HUD };
 	const sf::Vector2f screen{ float(window_.getSize().x), float(window_.getSize().y) };
@@ -117,9 +113,10 @@ bool Pacman::loadAudio() {
 	return true;
 }
 
+// seed wala: random seed bata fresh maze
 void Pacman::generateNewMap() {
 	seed_ = rng_();
-	map_.loadGenerated(seed_);   // also does an initial reset() internally
+	map_.loadGenerated(seed_);   // yo le internally initial reset pani garxa
 }
 
 void Pacman::reset() {
@@ -140,7 +137,7 @@ void Pacman::reset() {
 }
 
 void Pacman::respawn() {
-	// Reposition entities but keep the pellets already eaten this round.
+	// death wala: entities reposition, tara pellets khako nai rahanxa
 	pacPos_ = map_.pacSpawn();
 	pacDir_ = pacWant_ = Direction::NONE;
 	pacWasCentered_ = false;
@@ -161,6 +158,7 @@ void Pacman::run() {
 	menuPage_ = MenuPage::Main;
 	menuIndex_ = 0;
 
+	// main loop wala: menu/game mode switch, dt clamp
 	while (window_.isOpen() && !quit) {
 		float dt = clock.restart().asSeconds();
 		dt = std::min(dt, 0.05f);
@@ -181,7 +179,7 @@ void Pacman::run() {
 			}
 		}
 	}
-	// Save game state when quitting mid-game
+	// game bata quit gareko bhaye state save wala
 	if (!inMenu_) saveContinueData();
 	bgMusic_.stop();
 	saveSoundSettings();
@@ -242,17 +240,14 @@ void Pacman::processGameEvents(bool&) {
 	}
 }
 
-// Read movement from the live keyboard state every frame, matching Snake and
-// Flappy Bird. Relying on sf::Event::KeyPressed here made Pac-Man freeze until
-// an OS event (alt-tab / Win key) flushed the starved event queue; polling the
-// hardware key state directly sidesteps that entirely. A held key latches the
-// desired direction; releasing all keys keeps the last request (classic Pac-Man
-// buffered-turn behaviour), and movePac() only commits it when a tile opens up.
+// input wala: keyboard + joystick live polling. sf::Event::KeyPressed ma
+// bharsa gareko bhaye event queue starve huda pacman freeze huncha; hardware
+// key state direct poll garepachi tyo problem chaina. Held key = direction
+// latch (buffered-turn wala), movePac() le tile khulda matra commit garxa.
 void Pacman::pollDirection() {
 	using K = sf::Keyboard::Key;
-	// While Pac-Man is travelling through the tunnel (outside the map
-	// horizontally) ignore all movement input; he keeps going until he
-	// emerges on the other side.
+	// tunnel wala: map bata bahira hudai input ignore garxa, pheri emerge
+	// nahunjel usko direction fix rahanxa
 	if (pacPos_.x < 0.f || pacPos_.x >= float(Map::COLS)) return;
 	if (sf::Keyboard::isKeyPressed(K::Up) || sf::Keyboard::isKeyPressed(K::W))
 		pacWant_ = Direction::UP;
@@ -282,7 +277,7 @@ void Pacman::pollDirection() {
 void Pacman::update(float dt) {
 	const float dist = kSpeed * dt;
 
-	// Animate Pac-Man (toggle 0/1 while moving).
+	// animation wala: moving chhau bhane frame toggle
 	if (pacDir_ != Direction::NONE) {
 		pacAnimTimer_ += dt;
 		if (pacAnimTimer_ >= kAnimRate) {
@@ -292,8 +287,8 @@ void Pacman::update(float dt) {
 	}
 
 	movePac(dist);
-	// Build current ghost positions, updating after each ghost moves so later
-	// ghosts see the most up-to-date positions for collision avoidance.
+	// ghost position wala: euta ghost move huda arko lai updated position
+	// dekhaune taaki collision avoidance correct rahos
 	std::array<sf::Vector2f, 4> gpos;
 	for (int i = 0; i < 4; ++i) gpos[i] = ghosts_[i].pos();
 	for (int i = 0; i < 4; ++i) {
@@ -302,9 +297,11 @@ void Pacman::update(float dt) {
 	}
 	collide();
 
+	// fruit wala: 10 pellets khayepachi fruit spawn
 	if (!fruitActive_ && pelletsEaten_ > 0 && pelletsEaten_ % 10 == 0)
 		spawnFruit();
 
+	// level wala: sabai pellet sakiyo bhane next level
 	if (map_.pelletsRemaining() == 0) {
 		level_++;
 		seed_ = rng_();
@@ -314,17 +311,16 @@ void Pacman::update(float dt) {
 }
 
 void Pacman::movePac(float dist) {
-	// Only resolve turns/eating the frame we *arrive* at a tile centre (or while
-	// sitting stopped against a wall waiting for a new turn) — not every frame we
-	// linger inside the centre tolerance. Re-snapping every frame pinned Pac-Man
-	// in place whenever the per-frame step was smaller than that tolerance.
+	// tile-center wala: turn/eat decision tile center ma aayepachi matra garxa
+	// (wall ma adkera naya turn kurdai baseko bhaye pani) — hare frame re-snap
+	// garne bhayeko bhaye step tolerance bhandai sano huda pacman pin huncha
 	const bool atCenter = centered(pacPos_);
 	if (atCenter && (!pacWasCentered_ || pacDir_ == Direction::NONE)) {
 		pacPos_ = { std::round(pacPos_.x), std::round(pacPos_.y) };
 		int c = int(pacPos_.x), r = int(pacPos_.y);
 
-		// While inside the tunnel (outside the map horizontally) every column
-		// reads as open, so direction input is ignored until he re-emerges.
+		// tunnel wala: map bata bahira sabai column open jasto dekhinxa, so
+		// direction input ignore garinxa pheri emerge nahunjel
 		const bool inTunnel = (c < 0 || c >= Map::COLS);
 		if (!inTunnel) {
 			if (pacWant_ != Direction::NONE) {
@@ -335,6 +331,7 @@ void Pacman::movePac(float dist) {
 			if (map_.isWall(c + cd.x, r + cd.y)) pacDir_ = Direction::NONE;
 		}
 
+		// pellet khane wala: dot = 10, power = 50 + ghosts frightened
 		Map::Eat eaten = map_.consume(c, r);
 		if (eaten == Map::Eat::Dot) {
 			score_ += 10;
@@ -348,6 +345,7 @@ void Pacman::movePac(float dist) {
 			for (auto& g : ghosts_) g.setFrightened(7.f);
 		}
 
+		// fruit wala: fruit khayo = +20 + ghosts frightened
 		if (fruitActive_ && int(fruitPos_.x) == c && int(fruitPos_.y) == r) {
 			score_ += 20;
 			fruitActive_ = false;
@@ -359,15 +357,17 @@ void Pacman::movePac(float dist) {
 	}
 	pacWasCentered_ = atCenter;
 
+	// movement wala: direction anusar move + tunnel wrap
 	if (pacDir_ != Direction::NONE) {
 		sf::Vector2i d = dirDelta(pacDir_);
 		pacPos_.x += d.x * dist;
 		pacPos_.y += d.y * dist;
-		if (pacPos_.x < -1.f)             pacPos_.x = Map::COLS;   // tunnel wrap
+		if (pacPos_.x < -1.f)             pacPos_.x = Map::COLS;   // tunnel wrap wala
 		else if (pacPos_.x > Map::COLS)   pacPos_.x = -1.f;
 	}
 }
 
+// collision wala: ghost sanga bhidyo bhane — frightened = ghost khau, else life ghatxa
 void Pacman::collide() {
 	for (auto& g : ghosts_) {
 		if (g.isDead() || g.isReviving()) continue;
@@ -396,6 +396,7 @@ void Pacman::collide() {
 	}
 }
 
+// render wala: map + fruit + pacman + ghosts + HUD
 void Pacman::render() {
 	window_.setView(view_);
 	window_.clear(sf::Color::Black);
@@ -411,6 +412,7 @@ void Pacman::render() {
 	window_.display();
 }
 
+// pacman draw wala: direction + anim frame anusar texture
 void Pacman::drawPac() {
 	const sf::Texture* tex = &playerNeutral_;
 	if (pacDir_ != Direction::NONE) tex = &playerTex_[dirIndex(pacDir_)][pacAnimFrame_];
@@ -427,7 +429,7 @@ void Pacman::drawHud() {
 	const float margin = ws.x * 0.03f;
 	const unsigned fontSize = std::clamp(unsigned(ws.y / 28.f), 20u, 36u);
 
-	// Score, top-left.
+	// HUD wala: score / best / level / lives / banner
 	if (hasFont_) {
 		sf::Text t(font_, "SCORE  " + std::to_string(score_), fontSize);
 		t.setFillColor(sf::Color(255, 255, 100));
@@ -435,7 +437,7 @@ void Pacman::drawHud() {
 		window_.draw(t);
 	}
 
-	// High score, below score.
+	// best score, score ko tala
 	if (hasFont_) {
 		sf::Text hs(font_, "BEST  " + std::to_string(highScore_.get()), unsigned(fontSize * 0.8f));
 		hs.setFillColor(sf::Color(180, 180, 180));
@@ -443,7 +445,7 @@ void Pacman::drawHud() {
 		window_.draw(hs);
 	}
 
-	// Level, top-centre.
+	// level, top-center
 	if (hasFont_) {
 		sf::Text lvl(font_, "LEVEL " + std::to_string(level_), fontSize);
 		lvl.setFillColor(sf::Color(100, 200, 255));
@@ -453,7 +455,7 @@ void Pacman::drawHud() {
 		window_.draw(lvl);
 	}
 
-	// Lives, top-right: a row of small neutral Pac-Man icons.
+	// lives, top-right: sano neutral pacman icons
 	const float iconSize = fontSize * 1.0f;
 	const float gap = iconSize * 0.3f;
 	if (playerNeutral_.getSize().x > 0 && lives_ > 0) {
@@ -466,7 +468,7 @@ void Pacman::drawHud() {
 		}
 	}
 
-	// Win / lose banner, centred.
+	// win/lose banner wala, center
 	if (state_ != State::Playing && hasFont_) {
 		auto centre = [&](sf::Text& txt, float y) {
 			const sf::FloatRect b = txt.getLocalBounds();
@@ -487,7 +489,7 @@ void Pacman::drawHud() {
 }
 
 // ===========================================================================
-// Menu event handling
+// menu event handling wala
 // ===========================================================================
 void Pacman::handleMenuJoystick() {
 	if (!sf::Joystick::isConnected(0)) return;
@@ -544,6 +546,7 @@ void Pacman::handleMenuJoystick() {
 	if (moved) menuJoyClock_.restart();
 }
 
+// menu events wala: keyboard + joystick navigate, seed input pani
 void Pacman::processMenuEvents(bool& quit) {
 	while (const std::optional event = window_.pollEvent()) {
 		if (event->is<sf::Event::Closed>()) {
@@ -709,7 +712,7 @@ void Pacman::processMenuEvents(bool& quit) {
 }
 
 // ===========================================================================
-// Menu rendering
+// menu rendering wala
 // ===========================================================================
 void Pacman::renderMenu() {
 	window_.setView(window_.getDefaultView());
@@ -726,6 +729,7 @@ void Pacman::renderMenu() {
 	window_.display();
 }
 
+// main menu render wala: items + selected highlight
 void Pacman::renderMainMenu() {
 	auto ws = window_.getSize();
 	float cx = ws.x / 2.f;
@@ -790,6 +794,7 @@ void Pacman::renderMainMenu() {
 	}
 }
 
+// seeds menu render wala: current seed + enter seed
 void Pacman::renderSeedsMenu() {
 	auto ws = window_.getSize();
 	float cx = ws.x / 2.f;
@@ -862,6 +867,7 @@ void Pacman::renderSeedsMenu() {
 	}
 }
 
+// settings menu render wala: volume bars + back
 void Pacman::renderSettingsMenu() {
 	auto ws = window_.getSize();
 	float cx = ws.x / 2.f;
@@ -949,7 +955,7 @@ void Pacman::renderSettingsMenu() {
 }
 
 // ===========================================================================
-// Menu actions
+// menu actions wala (new game / continue / seed / save-load)
 // ===========================================================================
 void Pacman::startNewGame() {
 	if (!customSeedSet_) {
@@ -969,8 +975,8 @@ void Pacman::startNewGame() {
 }
 
 void Pacman::startContinue() {
-	// Re-read the save file so a mid-session quit (Escape saves a newer state)
-	// is picked up instead of stale values cached at run() start.
+	// continue wala: save file pheri padhne taaki mid-session quit ko latest
+	// seed aawos (run() start ma cached values stale huna sakxa)
 	loadContinueData();
 	if (!hasContinue_) return;
 	map_.loadGenerated(continueSeed_);
@@ -985,11 +991,13 @@ void Pacman::startContinue() {
 	bgMusic_.play();
 }
 
+// custom seed wala: menu bata seed input garda
 void Pacman::applySeed(uint32_t seed) {
 	seed_ = seed;
 	customSeedSet_ = true;
 }
 
+// save wala: seed/score/lives/level file ma
 void Pacman::saveContinueData() {
 	std::ostringstream ss;
 	ss << "seed=" << seed_ << "\n";
@@ -999,6 +1007,7 @@ void Pacman::saveContinueData() {
 	gameData_.saveGameState(ss.str());
 }
 
+// load wala: file bata continue values parse garxa
 void Pacman::loadContinueData() {
 	hasContinue_ = false;
 	std::string gameState;
@@ -1022,6 +1031,7 @@ void Pacman::loadContinueData() {
 	hasContinue_ = true;
 }
 
+// sound settings wala: master/effect volume save + load
 void Pacman::saveSoundSettings() {
 	fileManager_->setVolumeData("pacman_master", masterVol_);
 	fileManager_->setVolumeData("pacman_effect", effectVol_);
@@ -1036,6 +1046,7 @@ void Pacman::loadSoundSettings() {
 	effectVol_ = std::clamp(effectVol_, 0.f, 100.f);
 }
 
+// volume update wala: effect volume sabai sounds ma lagaune
 void Pacman::updateSoundVolumes() {
 	if (foodSnd_) foodSnd_->setVolume(effectVol_);
 	if (powerSnd_) powerSnd_->setVolume(effectVol_);
@@ -1045,6 +1056,7 @@ void Pacman::updateSoundVolumes() {
 	if (fruitSnd_) fruitSnd_->setVolume(effectVol_);
 }
 
+// fruit wala: empty tile (ghost house bahek) ma random spawn
 void Pacman::spawnFruit() {
 	std::vector<sf::Vector2f> candidates;
 	for (int r = 0; r < Map::ROWS; ++r) {
@@ -1060,7 +1072,7 @@ void Pacman::spawnFruit() {
 }
 
 // ===========================================================================
-// Menu background animation
+// menu background animation wala (pacman + ghost dodayeko)
 // ===========================================================================
 void Pacman::loadMenuTextures() {
 	if (!menuGhostTex_.loadFromFile("assets/pacman/ghost/blinky/left_1.png"))
@@ -1081,6 +1093,7 @@ void Pacman::loadMenuTextures() {
 	menuGhostPos_ = menuPacPos_;
 }
 
+// menu animation update wala: direction change + screen wrap + frame toggle
 void Pacman::updateMenuAnimation(float dt) {
 	float speed = 360.f;
 	float offset = 90.f;
@@ -1129,6 +1142,7 @@ void Pacman::updateMenuAnimation(float dt) {
 	}
 }
 
+// menu background draw wala: grid + ghost + pacman sprites
 void Pacman::drawMenuBackground() {
 	auto gridWs = window_.getSize();
 	sf::Color gridColor(255, 255, 255, 20);

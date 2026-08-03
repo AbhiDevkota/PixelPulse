@@ -5,14 +5,14 @@
 
 namespace {
 	bool isWallChar(char c) {
-		// Single-line wall: 1-6, double-line wall: ! @ # $ % ^
+		// single-line wall: 1-6, double-line wall: ! @ # $ % ^
 		return c == '1' || c == '2' || c == '3' || c == '4' || c == '5' || c == '6' ||
 			c == '!' || c == '@' || c == '#' || c == '$' || c == '%' || c == '^';
 	}
 	bool isBlockingChar(char c) {
-		return isWallChar(c) || c == '-';  // walls and ghost door block pac-man
+		return isWallChar(c) || c == '-';  // walls + ghost door pacman block garxa
 	}
-	// Ghost spawn chars, in ghost index order (blinky, inky, pinky, clyde).
+	// Ghost spawn chars, ghost order wala: blinky, inky, pinky, clyde
 	constexpr char kGhostChars[4] = { 'b', 'i', 'p', 'c' };
 }
 
@@ -26,14 +26,14 @@ bool Map::loadTextures() {
 		textures_[key] = std::move(tex);
 		};
 
-	// Double-line "box" wall glyphs — the only wall glyphs the generator emits.
+	// Double-line "box" wall glyphs — generator le matra yiniharu emit garxa
 	load("wall_dbl_top_left", "assets/pacman/walls/double-top-left.png");
 	load("wall_dbl_horizontal", "assets/pacman/walls/double-horizontal.png");
 	load("wall_dbl_top_right", "assets/pacman/walls/double-top-right.png");
 	load("wall_dbl_vertical", "assets/pacman/walls/double-vertical.png");
 	load("wall_dbl_bottom_left", "assets/pacman/walls/double-bottom-left.png");
 	load("wall_dbl_bottom_right", "assets/pacman/walls/double-bottom-right.png");
-	// Single-line glyphs (not produced by the generator, mapped for safety).
+	// Single-line glyphs (generator le chaina, safety ko lagi mapped)
 	load("wall_left_top", "assets/pacman/walls/left-top.png");
 	load("wall_horizontal", "assets/pacman/walls/horizontal.png");
 	load("wall_right_top", "assets/pacman/walls/right-top.png");
@@ -60,6 +60,7 @@ bool Map::loadTextures() {
 	return textures_.find("food") != textures_.end();
 }
 
+// seed wala: generator bata maze nikalera grid ma rakhne
 void Map::loadGenerated(uint32_t seed) {
 	MapGenerator gen;
 	gen.generate(seed);
@@ -72,6 +73,7 @@ void Map::loadGenerated(uint32_t seed) {
 	reset();
 }
 
+// reset wala: template bata grid fresh, pellets count + spawns scan
 void Map::reset() {
 	grid_ = mapData_;
 	pellets_ = 0;
@@ -85,7 +87,7 @@ void Map::reset() {
 			for (int g = 0; g < 4; ++g) {
 				if (t == kGhostChars[g]) {
 					ghostSpawns_[g] = { float(c), float(r) };
-					if (g == 0) ghostHome_ = { float(c), float(r) };  // blinky's tile is the respawn target
+					if (g == 0) ghostHome_ = { float(c), float(r) };  // blinky ko tile = respawn target
 				}
 			}
 		}
@@ -94,13 +96,13 @@ void Map::reset() {
 
 char Map::tileChar(int c, int r) const {
 	if (r < 0 || r >= ROWS) return 'W';
-	if (c < 0 || c >= COLS) return ' ';   // tunnel columns read as open
+	if (c < 0 || c >= COLS) return ' ';   // tunnel column = open
 	return grid_[r][c];
 }
 
 bool Map::isWall(int c, int r) const {
 	if (r < 0 || r >= ROWS) return true;
-	if (c < 0 || c >= COLS) return false;   // tunnel columns are open
+	if (c < 0 || c >= COLS) return false;   // tunnel column = open
 	return isBlockingChar(grid_[r][c]);
 }
 
@@ -108,13 +110,12 @@ bool Map::isWallForGhost(int c, int r) const {
 	if (r < 0 || r >= ROWS) return true;
 	if (c < 0 || c >= COLS) return false;
 	char ch = grid_[r][c];
-	if (ch == '-') return false;   // ghosts can pass through the door
+	if (ch == '-') return false;   // ghost door bata ghost pass garxa
 	return isWallChar(ch);
 }
 
 bool Map::isGhostHouse(int c, int r) const {
-	// Interior of the ghost house (see MapGenerator phase10): the tiles inside
-	// the walls, excluding the door tile (9, 8) and the spawn-marker tiles.
+	// ghost house interior wala (generator phase10): door (9,8) + spawn tiles bahek
 	return c >= 7 && c <= 11 && r >= 9 && r <= 10;
 }
 
@@ -144,7 +145,7 @@ void Map::render(sf::RenderWindow& window) {
 			if (wit != wallMap_.end()) { drawSprite(window, wit->second, p); continue; }
 
 			if (t == '-') {
-				// Ghost door — a pink horizontal bar.
+				// ghost door wala — pink horizontal bar
 				sf::RectangleShape door({ TILE, TILE * 0.25f });
 				door.setFillColor(sf::Color(255, 183, 255));
 				door.setPosition({ p.x, p.y + TILE * 0.4f });
@@ -153,7 +154,7 @@ void Map::render(sf::RenderWindow& window) {
 			}
 			if (t == '*') { drawSprite(window, "food", p); continue; }
 			if (t == '0') { drawSprite(window, "power_pellet", p); continue; }
-			// Everything else (space, spawn markers, tunnel) draws as empty.
+			// aru (space, spawn marker, tunnel) = empty draw garxa
 		}
 	}
 }

@@ -16,9 +16,7 @@
 #include "files.h"
 #include "common/highscore.h"
 
-// Pac-Man game, ported from ref.cpp's Game class. Runs on the shared window
-// handed in by the main menu, drawing into a letterboxed sf::View so the fixed
-// logical play area fills ~60% of the screen. Escape returns to the menu.
+// Pac-Man game wala: letterboxed view, Escape = menu.
 class Pacman {
 public:
 	explicit Pacman(sf::RenderWindow& window, corezone::FileManager& fileManager);
@@ -30,40 +28,41 @@ private:
 	enum class State { Playing, Won, Lost };
 	enum class MenuPage { Main, Seeds, Settings };
 
-	void setupView();
-	bool loadTextures();
-	bool loadAudio();
-	void generateNewMap();
-	void reset();     // fresh round: restore pellets + reposition everything
-	void respawn();   // after a death: reposition entities, keep pellets
+	void setupView();                  // view wala: letterboxed logical area
+	bool loadTextures();               // texture load wala
+	bool loadAudio();                  // audio load wala
+	void generateNewMap();             // seed wala: fresh maze
+	void reset();                      // reset wala: fresh round (pellets + positions)
+	void respawn();                    // death wala: respawn entities, pellets same
 
-	void pollDirection();   // live key-state polling for movement (see Pacman.cpp)
-	void update(float dt);
-	void movePac(float dist);
-	void collide();
-	void render();
-	void drawPac();
-	void drawHud();
+	void pollDirection();              // input wala: live key polling
+	void update(float dt);             // game update wala
+	void movePac(float dist);          // pacman movement wala (tunnel wrap samet)
+	void collide();                    // ghost collision wala
+	void render();                     // render wala
+	void drawPac();                    // pacman draw wala
+	void drawHud();                    // HUD draw wala (score/lives/level)
 
+	// menu wala
 	void processMenuEvents(bool& quit);
 	void processGameEvents(bool& quit);
 	void renderMenu();
 	void renderMainMenu();
 	void renderSeedsMenu();
 	void renderSettingsMenu();
-	void startNewGame();
-	void startContinue();
-	void applySeed(uint32_t seed);
-	void saveContinueData();
-	void loadContinueData();
+	void startNewGame();               // new game wala
+	void startContinue();              // continue wala: same seed, score 0, 1 life
+	void applySeed(uint32_t seed);     // custom seed wala
+	void saveContinueData();           // save wala
+	void loadContinueData();           // load wala
 	void loadSoundSettings();
 	void saveSoundSettings();
-	void handleMenuJoystick();
-	void updateSoundVolumes();
+	void handleMenuJoystick();         // menu joystick wala
+	void updateSoundVolumes();         // volume update wala
 	void loadMenuTextures();
-	void updateMenuAnimation(float dt);
+	void updateMenuAnimation(float dt);  // menu background animation wala
 	void drawMenuBackground();
-	void spawnFruit();
+	void spawnFruit();                 // fruit wala: random empty tile ma spawn
 
 	corezone::FileManager* fileManager_;
 	corezone::GameDataManager gameData_;
@@ -75,11 +74,11 @@ private:
 	Map map_;
 	std::array<Ghost, 4> ghosts_;
 
-	// Pac-Man entity (position in TILE units, fractional while moving).
+	// Pac-Man entity (position in TILE units, fractional while moving)
 	sf::Vector2f pacPos_{};
 	Direction pacDir_ = Direction::NONE;
 	Direction pacWant_ = Direction::NONE;
-	bool pacWasCentered_ = false;   // edge-trigger so tile decisions fire once per centre
+	bool pacWasCentered_ = false;   // edge-trigger: tile decisions per centre
 	float pacAnimTimer_ = 0.f;
 	int pacAnimFrame_ = 0;
 
@@ -90,7 +89,7 @@ private:
 	std::mt19937 rng_;
 	uint32_t seed_ = 0;
 
-	// Menu
+	// Menu wala
 	bool inMenu_ = true;
 	MenuPage menuPage_ = MenuPage::Main;
 	int menuIndex_ = 0;
@@ -108,7 +107,7 @@ private:
 	float effectVol_ = 65.f;
 	sf::Clock menuJoyClock_;
 
-	// Menu background animation
+	// Menu background animation wala
 	int menuAnimFrame_ = 0;
 	float menuAnimTimer_ = 0.f;
 	float menuDirTimer_ = 2.f;
@@ -122,13 +121,14 @@ private:
 	std::array<std::array<sf::Texture, 2>, 4> playerTex_;   // [dir][frame]
 	sf::Texture playerNeutral_;
 
-	// Fruit
+	// Fruit wala
 	sf::Vector2f fruitPos_{ -1.f, -1.f };
 	std::array<sf::Texture, 6> fruitTex_;
 	int fruitIndex_ = 0;
 	bool fruitActive_ = false;
 	int pelletsEaten_ = 0;
 
+	// Sound wala
 	sf::Music bgMusic_;
 	sf::SoundBuffer foodBuf_, powerBuf_, ghostBuf_, hurtBuf_, gameOverBuf_;
 	std::unique_ptr<sf::Sound> foodSnd_, powerSnd_, ghostSnd_, hurtSnd_, gameOverSnd_;
