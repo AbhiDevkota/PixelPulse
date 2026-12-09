@@ -4,7 +4,7 @@
 #include <cstdlib>
 
 Player::Player() {
-	dinoSprite.setTextureRect(sf::IntRect({ 0, 0 }, { frameWidth, frameHeight }));
+	dinoSprite.setTextureRect(sf::IntRect({ 0, 0 }, { frameWidth, frameHeight }));				//This is key handler for the animation of the dino. 
 	dinoSprite.setScale({ w / frameWidth, h / frameHeight });
 	dinoSprite.setOrigin({ 0.f, frameHeight / 2.f });
 }

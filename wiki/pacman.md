@@ -112,6 +112,8 @@ Eating happens in `Map::consume()` (map.cpp:122), which returns `Map::Eat::Dot` 
 
 ## **8. Ghosts (ghost movement wala)**
 
+> **Full detail is in [`ghost.md`](ghost.md)** — every state, the real code, and a BFS walkthrough.
+
 Each ghost has states: **normal**, **frightened**, **dead** (eyes), **reviving** (waiting in house).
 
 At every tile center the ghost picks a direction from the legal options (no wall, no backtracking, not occupied by another ghost):
